@@ -1,0 +1,96 @@
+name: Create release
+
+# Publishes tag <version> with remote_screens.zip. When main's manifest is already at that version,
+# the release is cut from main. Otherwise the bump goes on release/<version>, the release is cut from
+# there, and a pull request brings the bump back to main.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Semver (e.g. 0.2.54). A leading v is ignored.
+        required: true
+        type: string
+      draft:
+        description: Create as draft release
+        type: boolean
+        default: false
+      prerelease:
+        description: Mark as prerelease (HACS hides it unless beta versions are on)
+        type: boolean
+        default: false
+      release_notes:
+        description: Release notes (optional). If empty, GitHub generates notes from commits.
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: create-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RAW_VERSION: ${{ inputs.version }}
+          DRAFT: ${{ inputs.draft }}
+          PRERELEASE: ${{ inputs.prerelease }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          version="${RAW_VERSION#v}"
+          echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([.+-][0-9A-Za-z.-]+)*$' \
+            || { echo "::error::Invalid version: $RAW_VERSION (expected e.g. 0.2.54)"; exit 1; }
+          if git show-ref --verify --quiet "refs/tags/$version" || gh release view "$version" >/dev/null 2>&1; then
+            echo "::error::$version is already released. Pick the next version."
+            exit 1
+          fi
+
+          manifest=custom_components/remote_screens/manifest.json
+          branch=""
+          if [ "$(jq -r .version "$manifest")" != "$version" ]; then
+            branch="release/$version"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git switch -c "$branch"
+            sed -i -E "s|(\"version\": *\")[^\"]*\"|\1$version\"|" "$manifest"
+            [ "$(jq -r .version "$manifest")" = "$version" ] || { echo "::error::Could not set the manifest version"; exit 1; }
+            git commit -m "Bump manifest to $version" "$manifest"
+            git push -u origin "$branch"
+          fi
+
+          # HACS unpacks the zip into custom_components/remote_screens/, so its root is the integration.
+          ( cd custom_components/remote_screens && zip -r "$GITHUB_WORKSPACE/remote_screens.zip" . \
+            -x "*__pycache__/*" -x "*.pyc" -x "*.DS_Store" -x "*.test.cjs" )
+
+          options=( --target "$(git rev-parse HEAD)" --title "$version" )
+          if [ "$DRAFT" = "true" ]; then options+=(--draft); fi
+          if [ "$PRERELEASE" = "true" ]; then options+=(--prerelease); fi
+          if [ -n "$RELEASE_NOTES" ]; then
+            printf '%s\n' "$RELEASE_NOTES" > "$RUNNER_TEMP/notes.md"
+            options+=(--notes-file "$RUNNER_TEMP/notes.md")
+          else
+            options+=(--generate-notes)
+          fi
+          gh release create "$version" remote_screens.zip "${options[@]}"
+
+          if [ -n "$branch" ]; then
+            gh pr create --base "$DEFAULT_BRANCH" --head "$branch" --title "Bump manifest to $version" \
+              --body "Brings \`$DEFAULT_BRANCH\` to the released version $version." \
+              || echo "::warning::Could not open the pull request. Open it from branch $branch."
+            # A push or pull request made with the default token does not start CI.
+            gh workflow run ci.yml --ref "$branch"
+          fi
