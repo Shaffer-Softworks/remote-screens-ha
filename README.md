@@ -25,11 +25,18 @@ and restart.
 
 The integration used to be installed from `Shaffer-Softworks/remote-screens`. To switch:
 
-1. In HACS, remove the old Remote Screens integration repository.
-2. Add this one as above, download it, and restart Home Assistant.
+1. Back up Home Assistant.
+2. Delete Remote Screens under **Settings → Devices & services**. Leave the add-on installed and running. Home
+   Assistant won't uninstall the old repository while the integration is set up.
+3. In HACS (the Marketplace since Home Assistant 2026.11), uninstall the old Remote Screens integration.
+4. Add this repository as above and download it.
+5. Restart Home Assistant.
+6. Under **Settings → Devices & services**, set up Remote Screens again. The add-on announces itself, so it should be
+   listed as discovered.
 
-Do not delete Remote Screens under **Settings → Devices & services**. The integration's domain is the same, so its
-setup, devices and entities carry over.
+Do this in one go: Remote Screens entities and actions don't work between steps 2 and 6. Screens and their settings are
+stored in the add-on. Home Assistant keeps deleted entities and devices for 30 days, and restores their IDs, names and
+areas when the integration is set up again. This was checked on Home Assistant 2026.12.
 
 ## Versions
 
