@@ -41,7 +41,8 @@
       "charging": { "name": "Charging" },
       "awake": { "name": "Awake" },
       "moving": { "name": "Moving" },
-      "proximity": { "name": "Proximity" }
+      "proximity": { "name": "Proximity" },
+      "fan": { "name": "Fan" }
     },
     "device_tracker": {
       "location": { "name": "Location" }
@@ -88,6 +89,7 @@
       "wifi_frequency": { "name": "Wi-Fi frequency" },
       "storage_free": { "name": "Storage free" },
       "memory_available": { "name": "Memory available" },
+      "cpu_temperature": { "name": "CPU temperature" },
       "uptime": { "name": "Uptime" },
       "android_version": { "name": "Android version" },
       "security_patch": { "name": "Security patch" },

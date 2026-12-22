@@ -27,7 +27,8 @@
       "screensaver": { "default": "mdi:image-multiple" }
     },
     "binary_sensor": {
-      "awake": { "default": "mdi:monitor-shimmer", "state": { "off": "mdi:monitor-off" } }
+      "awake": { "default": "mdi:monitor-shimmer", "state": { "off": "mdi:monitor-off" } },
+      "fan": { "default": "mdi:fan", "state": { "off": "mdi:fan-off" } }
     },
     "device_tracker": {
       "location": { "default": "mdi:tablet" }

@@ -52,6 +52,10 @@ TABLET_SENSORS: tuple[TabletBinarySensorDescription, ...] = (
         key="proximity", device_class=BinarySensorDeviceClass.OCCUPANCY, hardware=("proximity",),
         value_fn=lambda p: group(p, "environment").get("isNear"),
     ),
+    TabletBinarySensorDescription(
+        key="fan", entity_category=EntityCategory.DIAGNOSTIC, hardware=("fan",),
+        value_fn=lambda p: group(p, "thermal").get("isFanOn"),
+    ),
 )
 
 
