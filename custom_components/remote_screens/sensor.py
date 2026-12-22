@@ -204,6 +204,11 @@ SENSORS: tuple[TabletSensorDescription, ...] = (
     ),
     # System
     TabletSensorDescription(
+        key="cpu_temperature", hardware=("cpu_temp",), device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS, state_class=MEASUREMENT, entity_category=DIAGNOSTIC,
+        suggested_display_precision=1, value_fn=lambda p: group(p, "thermal").get("cpuTemperatureC"),
+    ),
+    TabletSensorDescription(
         key="storage_free", device_class=SensorDeviceClass.DATA_SIZE,
         native_unit_of_measurement=UnitOfInformation.BYTES, suggested_unit_of_measurement=UnitOfInformation.GIGABYTES,
         state_class=MEASUREMENT, entity_category=DIAGNOSTIC, suggested_display_precision=1,

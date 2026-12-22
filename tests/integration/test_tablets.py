@@ -55,6 +55,28 @@ async def test_diagnostics_are_reported(hass: HomeAssistant, client: AsyncMock, 
     assert er.async_get(hass).async_get("sensor.pixel_tablet_battery_power").disabled_by is er.RegistryEntryDisabler.INTEGRATION
 
 
+async def test_cpu_temperature_and_fan_appear_once_the_tablet_reports_them(
+    hass: HomeAssistant, client: AsyncMock, entry
+) -> None:
+    await setup(hass, entry)
+    assert hass.states.get("sensor.pixel_tablet_cpu_temperature") is None
+    assert hass.states.get("binary_sensor.pixel_tablet_fan") is None
+
+    telemetry = client.players_data[0]["telemetry"]
+    telemetry["hardware"] = [*telemetry["hardware"], "cpu_temp", "fan"]
+    telemetry["thermal"] = {"cpuTemperatureC": 50.5, "isFanOn": True}
+    await refresh(hass)
+
+    assert hass.states.get("sensor.pixel_tablet_cpu_temperature").state == "50.5"
+    assert hass.states.get("binary_sensor.pixel_tablet_fan").state == "on"
+
+    telemetry["thermal"] = {"cpuTemperatureC": 44.0, "isFanOn": False}
+    await refresh(hass)
+
+    assert hass.states.get("sensor.pixel_tablet_cpu_temperature").state == "44.0"
+    assert hass.states.get("binary_sensor.pixel_tablet_fan").state == "off"
+
+
 async def test_a_players_changed_event_refreshes_without_waiting_for_the_poll(
     hass: HomeAssistant, client: AsyncMock, entry
 ) -> None:
